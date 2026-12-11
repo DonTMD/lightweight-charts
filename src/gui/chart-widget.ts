@@ -68,6 +68,7 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 	private _timeAxisWidget: TimeAxisWidget<HorzScaleItem>;
 	private _invalidateMask: InvalidateMask | null = null;
 	private _drawPlanned: boolean = false;
+	private _destroyed: boolean = false;
 	private _clicked: Delegate<MouseEventParamsImplSupplier> = new Delegate();
 	private _dblClicked: Delegate<MouseEventParamsImplSupplier> = new Delegate();
 	private _crosshairMoved: Delegate<MouseEventParamsImplSupplier> = new Delegate();
@@ -153,6 +154,10 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 	}
 
 	public destroy(): void {
+		// Mark as destroyed first so that any later invalidation (e.g. series.update or
+		// applyOptions on a removed chart) doesn't schedule a paint of disposed canvases.
+		this._destroyed = true;
+		this._drawPlanned = false;
 		this._setMouseWheelEventListener(false);
 		if (this._drawRafId !== 0) {
 			window.cancelAnimationFrame(this._drawRafId);
@@ -190,6 +195,9 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 	}
 
 	public resize(width: number, height: number, forceRepaint: boolean = false): void {
+		if (this._destroyed) {
+			return;
+		}
 		if (this._height === height && this._width === width) {
 			return;
 		}
@@ -701,6 +709,9 @@ export class ChartWidget<HorzScaleItem> implements IDestroyable, IChartWidgetBas
 	}
 
 	private _invalidateHandler(invalidateMask: InvalidateMask): void {
+		if (this._destroyed) {
+			return;
+		}
 		if (this._invalidateMask !== null) {
 			this._invalidateMask.merge(invalidateMask);
 		} else {
