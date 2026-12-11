@@ -1,6 +1,6 @@
 /*!
  * @license
- * TradingView Lightweight Charts™ v5.1.0-dev+202602180514
+ * TradingView Lightweight Charts™ v5.1.0-dev+202612110948
  * Copyright (c) 2026 TradingView, Inc.
  * Licensed under Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
  */
@@ -10634,6 +10634,7 @@ class TimeAxisWidget {
         });
     }
     _internal_destroy() {
+        this._private__chart._internal_model()._internal_priceScalesOptionsChanged()._internal_unsubscribeAll(this);
         this._private__mouseEventHandler._internal_destroy();
         if (this._private__leftStub !== null) {
             this._private__leftStub._internal_destroy();
@@ -10990,6 +10991,7 @@ class ChartWidget {
         this._private__rightPriceAxisWidth = 0;
         this._private__invalidateMask = null;
         this._private__drawPlanned = false;
+        this._private__destroyed = false;
         this._private__clicked = new Delegate();
         this._private__dblClicked = new Delegate();
         this._private__crosshairMoved = new Delegate();
@@ -11050,6 +11052,10 @@ class ChartWidget {
         return this._private__timeAxisWidget;
     }
     _internal_destroy() {
+        // Mark as destroyed first so that any later invalidation (e.g. series.update or
+        // applyOptions on a removed chart) doesn't schedule a paint of disposed canvases.
+        this._private__destroyed = true;
+        this._private__drawPlanned = false;
         this._private__setMouseWheelEventListener(false);
         if (this._private__drawRafId !== 0) {
             window.cancelAnimationFrame(this._private__drawRafId);
@@ -11079,6 +11085,9 @@ class ChartWidget {
         this._private__uninstallObserver();
     }
     _internal_resize(width, height, forceRepaint = false) {
+        if (this._private__destroyed) {
+            return;
+        }
         if (this._private__height === height && this._private__width === width) {
             return;
         }
@@ -11490,6 +11499,9 @@ class ChartWidget {
         }
     }
     _private__invalidateHandler(invalidateMask) {
+        if (this._private__destroyed) {
+            return;
+        }
         if (this._private__invalidateMask !== null) {
             this._private__invalidateMask._internal_merge(invalidateMask);
         }
@@ -16961,7 +16973,7 @@ const customSeriesDefaultOptions = {
  * Returns the current version as a string. For example `'3.3.0'`.
  */
 function version() {
-    return "5.1.0-dev+202602180514";
+    return "5.1.0-dev+202612110948";
 }
 
 export { areaSeries as AreaSeries, barSeries as BarSeries, baselineSeries as BaselineSeries, brokenAreaSeries as BrokenAreaSeries, candlestickSeries as CandlestickSeries, cloudAreaSeries as CloudAreaSeries, ColorType, CrosshairMode, histogramSeries as HistogramSeries, LastPriceAnimationMode, lineSeries as LineSeries, LineStyle, LineType, MismatchDirection, PriceLineSource, PriceScaleMode, TickMarkType, TrackingModeExitMode, createChart, createChartEx, createImageWatermark, createOptionsChart, createSeriesMarkers, createTextWatermark, createUpDownMarkers, createYieldCurveChart, customSeriesDefaultOptions, defaultHorzScaleBehavior, isBusinessDay, isUTCTimestamp, version };

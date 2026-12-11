@@ -130,6 +130,7 @@ export class TimeAxisWidget<HorzScaleItem> implements MouseEventHandlers, IDestr
 	}
 
 	public destroy(): void {
+		this._chart.model().priceScalesOptionsChanged().unsubscribeAll(this);
 		this._mouseEventHandler.destroy();
 		if (this._leftStub !== null) {
 			this._leftStub.destroy();
